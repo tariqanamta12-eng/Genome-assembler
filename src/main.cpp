@@ -1,9 +1,9 @@
 #include <iostream>
 #include <string>
+#include "assembler/core/errors.hpp"
 #include "assembler/core/Kmer.hpp"
+#include "assembler/core/Fastqparser.hpp"
 
-// Keep main thin: parse arguments, build an AssemblerConfig, call Assembler.
-// For now it only demonstrates the Kmer class so the build can be verified.
 int main(int argc, char** argv) {
     std::string input, output = "contigs.fasta";
     std::size_t k = 31;
@@ -20,12 +20,20 @@ int main(int argc, char** argv) {
         return 1;
     }
 
-    std::cout << "[stub] input=" << input << " k=" << k << " output=" << output << "\n";
-    std::cout << "[stub] Assembly pipeline not implemented yet.\n";
+    try {
+        assembler::FastqParser parser(input);
+        std::size_t reads = 0, bases = 0;
+        while (auto read = parser.next()) {
+            ++reads;
+            bases += read->length();
+        }
+        std::cout << "Loaded " << reads << " reads, " << bases << " bases total\n";
+    } catch (const assembler::AssemblerError& e) {
+        std::cerr << "Error: " << e.what() << "\n";
+        return 1;
+    }
 
-    assembler::Kmer demo("ACGTAC");
-    std::cout << "Kmer demo: " << demo.toString()
-              << " revcomp=" << demo.reverseComplement().toString()
-              << " canonical=" << demo.canonical().toString() << "\n";
+    std::cout << "[stub] k=" << k << " output=" << output << "\n";
+    std::cout << "[stub] Assembly pipeline not implemented yet.\n";
     return 0;
 }
