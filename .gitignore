@@ -41,3 +41,5 @@ venv/
 perf.data*
 callgrind.out.*
 /core
+kmer_histogram.tsv
+kmer_histogram.png
