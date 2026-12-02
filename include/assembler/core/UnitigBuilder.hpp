@@ -1,6 +1,7 @@
 #pragma once
 #include <vector>
 #include "assembler/core/ContigBuilder.hpp"
+#include "assembler/core/Kmer.hpp"
 
 namespace assembler {
 
@@ -12,6 +13,10 @@ namespace assembler {
 class UnitigBuilder : public ContigBuilder {
 public:
     std::vector<Contig> build(const DeBruijnGraph& graph) const override;
+
+    // The same unitigs, but as lists of k-mers (in walking order), longest first.
+    // Every node of the graph is in exactly one path.
+    std::vector<std::vector<Kmer>> paths(const DeBruijnGraph& graph) const;
 };
 
 }  // namespace assembler

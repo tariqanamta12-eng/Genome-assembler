@@ -32,6 +32,9 @@ public:
     // How many times this k-mer was seen in the reads (0 if not a node).
     std::uint32_t coverage(const Kmer& kmer) const { return counter_.count(kmer); }
 
+    // Deletes a node (either strand). Returns false if it was not in the graph.
+    bool removeNode(const Kmer& kmer) { return counter_.remove(kmer); }
+
     // K-mers that can follow / precede `kmer` when reading along the DNA.
     // They are returned in reading orientation, not canonical form.
     // Throws std::invalid_argument if kmer.k() != k().

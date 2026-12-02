@@ -55,6 +55,17 @@ std::size_t KmerCounter::removeBelow(std::uint32_t minCount) {
     return removed;
 }
 
+bool KmerCounter::remove(const Kmer& kmer) {
+    if (kmer.k() != k_)
+        throw std::invalid_argument("k-mer length does not match the counter's k");
+    auto it = counts_.find(kmer.canonical().bits());
+    if (it == counts_.end())
+        return false;
+    total_ -= it->second;
+    counts_.erase(it);
+    return true;
+}
+
 std::vector<Kmer> KmerCounter::kmers() const {
     std::vector<Kmer> result;
     result.reserve(counts_.size());
