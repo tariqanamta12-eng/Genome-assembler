@@ -26,6 +26,13 @@ public:
     bool operator!=(const Kmer& o) const { return !(*this == o); }
     bool operator<(const Kmer& o) const { return bits_ < o.bits_; }
 
+    // Build a Kmer from its stored 2-bit number (the reverse of bits()).
+    static Kmer fromBits(std::uint64_t bits, std::size_t k);
+    // Drop the first letter and append `base`:  ACG + 'T' -> CGT
+    Kmer successor(char base) const;
+    // Drop the last letter and put `base` in front:  ACG + 'T' -> TAC
+    Kmer predecessor(char base) const;
+
 private:
     Kmer(std::uint64_t bits, std::size_t k) : bits_(bits), k_(k) {}
 

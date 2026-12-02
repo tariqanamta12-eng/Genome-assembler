@@ -55,4 +55,12 @@ std::size_t KmerCounter::removeBelow(std::uint32_t minCount) {
     return removed;
 }
 
+std::vector<Kmer> KmerCounter::kmers() const {
+    std::vector<Kmer> result;
+    result.reserve(counts_.size());
+    for (const auto& entry : counts_)
+        result.push_back(Kmer::fromBits(entry.first, k_));
+    return result;
+}
+
 }  // namespace assembler

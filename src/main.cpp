@@ -3,6 +3,8 @@
 #include <fstream>
 #include <iostream>
 #include <string>
+#include <utility>
+#include "assembler/core/DeBruijnGraph.hpp"
 #include "assembler/core/errors.hpp"
 #include "assembler/core/Fastqparser.hpp"
 #include "assembler/core/KmerCounter.hpp"
@@ -50,12 +52,17 @@ int main(int argc, char** argv) {
         std::size_t removed = counter.removeBelow(minCount);
         std::cout << "Removed " << removed << " k-mers seen fewer than " << minCount
                   << " times -> " << counter.distinctKmers() << " kept\n";
+
+        // The graph takes over the filtered counter (std::move = no copy).
+        assembler::DeBruijnGraph graph(std::move(counter));
+        std::cout << "De Bruijn graph: " << graph.nodeCount() << " nodes, "
+                  << graph.edgeCount() << " edges\n";
     } catch (const std::exception& e) {
         std::cerr << "Error: " << e.what() << "\n";
         return 1;
     }
 
     std::cout << "[stub] output=" << output << "\n";
-    std::cout << "[stub] Graph building not implemented yet.\n";
+    std::cout << "[stub] Contig extraction not implemented yet.\n";
     return 0;
 }

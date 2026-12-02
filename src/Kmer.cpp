@@ -58,4 +58,18 @@ double Kmer::gcContent() const {
 
     return static_cast<double>(gcCount) / k_;
 }
+Kmer Kmer::fromBits(std::uint64_t bits, std::size_t k) {
+    if (k == 0 || k > MAX_K)
+        throw std::invalid_argument("k must be between 1 and 31");
+    return Kmer(bits, k);
+}
+
+Kmer Kmer::successor(char base) const {
+    const std::uint64_t mask = (std::uint64_t{1} << (2 * k_)) - 1;
+    return Kmer(((bits_ << 2) | encodeBase(base)) & mask, k_);
+}
+
+Kmer Kmer::predecessor(char base) const {
+    return Kmer((bits_ >> 2) | (encodeBase(base) << (2 * (k_ - 1))), k_);
+}
 }  // namespace assembler

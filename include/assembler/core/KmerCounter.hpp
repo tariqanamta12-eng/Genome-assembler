@@ -6,6 +6,7 @@
 #include <unordered_map>
 #include "assembler/core/Kmer.hpp"
 #include "assembler/core/Read.hpp"
+#include <vector>
 
 namespace assembler {
 
@@ -33,7 +34,9 @@ public:
 
     // Deletes k-mers seen fewer than minCount times. Returns how many were removed.
     std::size_t removeBelow(std::uint32_t minCount);
-
+    // Every distinct k-mer being counted, in canonical form (order not defined).
+    std::vector<Kmer> kmers() const;
+    
 private:
     std::size_t k_;
     std::uint64_t total_ = 0;
