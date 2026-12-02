@@ -43,3 +43,4 @@ callgrind.out.*
 /core
 kmer_histogram.tsv
 kmer_histogram.png
+contigs*.fasta

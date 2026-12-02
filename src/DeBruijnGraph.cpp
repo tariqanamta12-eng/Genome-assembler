@@ -1,3 +1,4 @@
+#pragma once
 #include "assembler/core/DeBruijnGraph.hpp"
 #include <stdexcept>
 #include <utility>

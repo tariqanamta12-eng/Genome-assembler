@@ -2,12 +2,16 @@
 #include <exception>
 #include <fstream>
 #include <iostream>
+#include <memory>
 #include <string>
 #include <utility>
+#include "assembler/core/ContigBuilder.hpp"
 #include "assembler/core/DeBruijnGraph.hpp"
 #include "assembler/core/errors.hpp"
+#include "assembler/core/FastaWriter.hpp"
 #include "assembler/core/Fastqparser.hpp"
 #include "assembler/core/KmerCounter.hpp"
+#include "assembler/core/UnitigBuilder.hpp"
 
 int main(int argc, char** argv) {
     std::string input, output = "contigs.fasta";
@@ -57,12 +61,28 @@ int main(int argc, char** argv) {
         assembler::DeBruijnGraph graph(std::move(counter));
         std::cout << "De Bruijn graph: " << graph.nodeCount() << " nodes, "
                   << graph.edgeCount() << " edges\n";
+
+        // Use the builder through the abstract base class.
+        std::unique_ptr<assembler::ContigBuilder> builder =
+            std::make_unique<assembler::UnitigBuilder>();
+        auto contigs = builder->build(graph);
+
+        std::size_t totalLength = 0, longest = 0;
+        for (const auto& contig : contigs) {
+            totalLength += contig.length();
+            if (contig.length() > longest)
+                longest = contig.length();
+        }
+
+        assembler::FastaWriter writer(output);
+        writer.write(contigs);
+
+        std::cout << "Contigs: " << contigs.size() << " | total length: " << totalLength
+                  << " bp | longest: " << longest << " bp\n";
+        std::cout << "Contigs written to " << output << "\n";
     } catch (const std::exception& e) {
         std::cerr << "Error: " << e.what() << "\n";
         return 1;
     }
-
-    std::cout << "[stub] output=" << output << "\n";
-    std::cout << "[stub] Contig extraction not implemented yet.\n";
     return 0;
 }

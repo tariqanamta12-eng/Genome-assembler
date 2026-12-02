@@ -1,5 +1,6 @@
 #pragma once
 #include <cstddef>
+#include <cstdint>
 #include <vector>
 #include "assembler/core/Kmer.hpp"
 #include "assembler/core/KmerCounter.hpp"
@@ -22,8 +23,14 @@ public:
     std::size_t nodeCount() const { return counter_.distinctKmers(); }
     std::size_t edgeCount() const;
 
+    // Every node, in canonical form (order not defined).
+    std::vector<Kmer> nodes() const { return counter_.kmers(); }
+
     // True if this k-mer (on either strand) is a node.
     bool contains(const Kmer& kmer) const;
+
+    // How many times this k-mer was seen in the reads (0 if not a node).
+    std::uint32_t coverage(const Kmer& kmer) const { return counter_.count(kmer); }
 
     // K-mers that can follow / precede `kmer` when reading along the DNA.
     // They are returned in reading orientation, not canonical form.
