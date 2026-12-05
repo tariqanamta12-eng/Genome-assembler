@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 
+#include <memory>
 #include <stdexcept>
 #include <string>
 #include <type_traits>
@@ -55,6 +56,11 @@ std::string reverseComplement(const std::string& sequence) {
     }
 
     return result;
+}
+
+// True if the sequence is MAIN, written on either DNA strand.
+bool isMain(const std::string& sequence) {
+    return sequence == MAIN || sequence == reverseComplement(MAIN);
 }
 
 // Builds a graph from MAIN (read three times) plus extra sequences (read once each).
@@ -170,6 +176,89 @@ TEST(BubbleFinding, CountingDoesNotChangeTheGraph) {
     std::size_t nodesBefore = g.nodeCount();
     BubblePopper().countBubbles(g);
     EXPECT_EQ(g.nodeCount(), nodesBefore);
+}
+
+// ---- Step 7.4: popping bubbles ----
+
+TEST(BubblePopping, PopsASingleLetterError) {
+    DeBruijnGraph g = graphWith({ERROR_A});
+
+    // The wrong path has 9 k-mers, so 9 are removed.
+    EXPECT_EQ(BubblePopper().simplify(g), 9u);
+
+    EXPECT_EQ(g.nodeCount(), 32u);
+    EXPECT_EQ(BubblePopper().countBubbles(g), 0u);
+
+    const auto contigs = UnitigBuilder().build(g);
+    ASSERT_EQ(contigs.size(), 1u);
+    EXPECT_TRUE(isMain(contigs[0].sequence()));
+}
+
+TEST(BubblePopping, WorksWhenTheErrorReadIsOnTheOppositeStrand) {
+    DeBruijnGraph g = graphWith({reverseComplement(ERROR_A)});
+
+    EXPECT_EQ(BubblePopper().simplify(g), 9u);
+
+    const auto contigs = UnitigBuilder().build(g);
+    ASSERT_EQ(contigs.size(), 1u);
+    EXPECT_TRUE(isMain(contigs[0].sequence()));
+}
+
+TEST(BubblePopping, PopsAThreeWayBubble) {
+    DeBruijnGraph g = graphWith({ERROR_A, ERROR_C});
+
+    // Two wrong paths of 9 k-mers each.
+    EXPECT_EQ(BubblePopper().simplify(g), 18u);
+
+    const auto contigs = UnitigBuilder().build(g);
+    ASSERT_EQ(contigs.size(), 1u);
+    EXPECT_TRUE(isMain(contigs[0].sequence()));
+}
+
+TEST(BubblePopping, KeepsThePathWithMoreCoverage) {
+    // Here the changed version is the common one: seen 3 times against 1.
+    KmerCounter counter(K);
+    for (int i = 0; i < 3; ++i) {
+        counter.addSequence(ERROR_A);
+    }
+    counter.addSequence(MAIN);
+    DeBruijnGraph g(std::move(counter));
+
+    EXPECT_EQ(BubblePopper().simplify(g), 9u);
+
+    const auto contigs = UnitigBuilder().build(g);
+    ASSERT_EQ(contigs.size(), 1u);
+    EXPECT_TRUE(contigs[0].sequence() == ERROR_A ||
+                contigs[0].sequence() == reverseComplement(ERROR_A));
+}
+
+TEST(BubblePopping, LeavesPathsLongerThanTheLimitAlone) {
+    DeBruijnGraph g = graphWith({ERROR_A});
+    const std::size_t nodesBefore = g.nodeCount();
+
+    EXPECT_EQ(BubblePopper(5).simplify(g), 0u);
+    EXPECT_EQ(g.nodeCount(), nodesBefore);
+}
+
+TEST(BubblePopping, LeavesATipAlone) {
+    DeBruijnGraph g = graphWith({TIP_END});
+
+    EXPECT_EQ(BubblePopper().simplify(g), 0u);
+    EXPECT_EQ(g.nodeCount(), 33u);
+}
+
+TEST(BubblePopping, CleanGraphIsUnchanged) {
+    DeBruijnGraph g = graphWith({});
+
+    EXPECT_EQ(BubblePopper().simplify(g), 0u);
+    EXPECT_EQ(g.nodeCount(), 32u);
+}
+
+TEST(BubblePopping, WorksThroughBasePointer) {
+    DeBruijnGraph g = graphWith({ERROR_A});
+
+    std::unique_ptr<GraphSimplifier> cleaner = std::make_unique<BubblePopper>();
+    EXPECT_EQ(cleaner->simplify(g), 9u);
 }
 
 // ---- Declaration checks ----

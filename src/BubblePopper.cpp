@@ -28,6 +28,18 @@ Key attachmentKey(const Kmer& before, const Kmer& after) {
     return std::min(forward, reverse);
 }
 
+// Average number of times the k-mers of a path were seen in the reads.
+double meanCoverage(const DeBruijnGraph& graph, const std::vector<Kmer>& path) {
+    std::uint64_t total = 0;
+
+    for (const Kmer& kmer : path) {
+        total += graph.coverage(kmer);
+    }
+
+    return static_cast<double>(total) /
+           static_cast<double>(path.size());
+}
+
 // Groups the short paths that have exactly one k-mer before and one after.
 // Only groups with two or more paths are returned: those are the bubbles.
 // Each group is a list of indexes into `paths`.
@@ -85,8 +97,56 @@ std::size_t BubblePopper::countBubbles(
 }
 
 std::size_t BubblePopper::simplify(DeBruijnGraph& graph) const {
-    (void)graph;  // Step 7.4 will pop the bubbles. For now nothing is removed.
-    return 0;
+    const std::size_t maxLength = effectiveMaxLength(graph);
+
+    UnitigBuilder unitigs;
+    std::size_t removedTotal = 0;
+
+    // Popping one bubble can expose another, so repeat until none are left.
+    while (true) {
+        const auto paths = unitigs.paths(graph);
+        const auto bubbles = findBubbles(graph, paths, maxLength);
+
+        std::size_t removedThisRound = 0;
+
+        for (const auto& bubble : bubbles) {
+            const auto& members = bubble.second;
+
+            // Find the path with the highest mean coverage.
+            std::size_t best = members[0];
+            double bestCoverage = meanCoverage(graph, paths[best]);
+
+            for (const std::size_t index : members) {
+                const double coverage = meanCoverage(graph, paths[index]);
+
+                if (coverage > bestCoverage) {
+                    best = index;
+                    bestCoverage = coverage;
+                }
+            }
+
+            // Remove every path except the best-supported path.
+            for (const std::size_t index : members) {
+                if (index == best) {
+                    continue;
+                }
+
+                for (const Kmer& kmer : paths[index]) {
+                    graph.removeNode(kmer);
+                }
+
+                removedThisRound += paths[index].size();
+            }
+        }
+
+        if (removedThisRound == 0) {
+            break;
+        }
+
+        removedTotal += removedThisRound;
+    }
+
+    return removedTotal;
 }
 
 }  // namespace assembler
