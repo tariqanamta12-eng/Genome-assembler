@@ -75,6 +75,8 @@ DeBruijnGraph graphWith(const std::vector<std::string>& extras) {
 
 }  // namespace
 
+// ---- Graph shapes ----
+
 // A clean sequence forms a simple chain.
 TEST(BubbleShapes, CleanSequenceIsASimpleChain) {
     DeBruijnGraph g = graphWith({});
@@ -125,6 +127,52 @@ TEST(BubbleShapes, TipAndBubble) {
     EXPECT_EQ(g.nodeCount(), 42u);
     EXPECT_EQ(g.edgeCount(), 42u);
 }
+
+// ---- Step 7.3: finding bubbles (nothing is removed yet) ----
+
+TEST(BubbleFinding, CleanSequenceHasNoBubbles) {
+    DeBruijnGraph g = graphWith({});
+    EXPECT_EQ(BubblePopper().countBubbles(g), 0u);
+}
+
+TEST(BubbleFinding, SingleBubbleIsFound) {
+    DeBruijnGraph g = graphWith({ERROR_A});
+    EXPECT_EQ(BubblePopper().countBubbles(g), 1u);
+}
+
+TEST(BubbleFinding, BubbleOnOppositeStrandIsStillOneBubble) {
+    DeBruijnGraph g = graphWith({reverseComplement(ERROR_A)});
+    EXPECT_EQ(BubblePopper().countBubbles(g), 1u);
+}
+
+TEST(BubbleFinding, ThreeWayBubbleCountsAsOne) {
+    DeBruijnGraph g = graphWith({ERROR_A, ERROR_C});
+    EXPECT_EQ(BubblePopper().countBubbles(g), 1u);
+}
+
+TEST(BubbleFinding, TipIsNotABubble) {
+    DeBruijnGraph g = graphWith({TIP_END});
+    EXPECT_EQ(BubblePopper().countBubbles(g), 0u);
+}
+
+TEST(BubbleFinding, OnlyTheBubbleIsFoundWhenATipIsAlsoPresent) {
+    DeBruijnGraph g = graphWith({TIP_END, ERROR_A});
+    EXPECT_EQ(BubblePopper().countBubbles(g), 1u);
+}
+
+TEST(BubbleFinding, PathsLongerThanTheLimitAreIgnored) {
+    DeBruijnGraph g = graphWith({ERROR_A});
+    EXPECT_EQ(BubblePopper(5).countBubbles(g), 0u);   // each path is 17 letters long
+}
+
+TEST(BubbleFinding, CountingDoesNotChangeTheGraph) {
+    DeBruijnGraph g = graphWith({ERROR_A});
+    std::size_t nodesBefore = g.nodeCount();
+    BubblePopper().countBubbles(g);
+    EXPECT_EQ(g.nodeCount(), nodesBefore);
+}
+
+// ---- Declaration checks ----
 
 // Compile-time checks: if either one is wrong, the build stops with the message.
 static_assert(std::is_base_of<GraphSimplifier, BubblePopper>::value,
